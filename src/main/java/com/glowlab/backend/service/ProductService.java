@@ -18,14 +18,14 @@ public class ProductService {
 
     private final ProductRepository productRepository;
 
-    public Page<ProductResponse> searchProducts(String keyword, String brand, String skinType, Pageable pageable) {
+    public Page<ProductResponse> searchProducts(String keyword, String brand, String skinType, String category, Pageable pageable) {
         if (keyword != null && !keyword.isBlank()) {
             keyword = keyword.toLowerCase();
         } else {
             keyword = null;
         }
 
-        Page<Product> productPage = productRepository.searchProducts(keyword, brand, skinType, pageable);
+        Page<Product> productPage = productRepository.searchProducts(keyword, brand, skinType, category, pageable);
         
         // SỬA Ở ĐÂY: Dùng mapToListDTO để bỏ qua việc lấy danh sách thành phần
         return productPage.map(this::mapToListDTO);

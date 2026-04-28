@@ -49,28 +49,37 @@ public class SkinQuizService {
         }).collect(Collectors.toList());
     }
 
-    // Hàm này đã có @Transactional rồi thì giữ nguyên
     @Transactional
     public SkinProfileResponse submitQuiz(QuizSubmitRequest request) {
-        // A. Lấy User hiện tại
         UserDetails userDetails = (UserDetails) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         User user = userRepository.findByEmail(userDetails.getUsername())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // B. Xóa kết quả cũ
         userQuizResultRepository.deleteByUserId(user.getId());
 
-        // C. Tính điểm
-        Map<String, Integer> scoreMap = new HashMap<>();
-        scoreMap.put("Oily", 0);
-        scoreMap.put("Dry", 0);
-        scoreMap.put("Combination", 0);
-        scoreMap.put("Normal", 0);
+        // Map điểm cho Skin Type
+        Map<String, Integer> skinTypeScores = new HashMap<>();
+        skinTypeScores.put("Oily", 0);
+        skinTypeScores.put("Dry", 0);
+        skinTypeScores.put("Combination", 0);
+        skinTypeScores.put("Normal", 0);
+
+        // Map điểm cho Sensitivity
+        Map<String, Integer> sensitivityScores = new HashMap<>();
+        sensitivityScores.put("High", 0);
+        sensitivityScores.put("Low", 0);
+
+        // Map điểm cho Concerns
+        Map<String, Integer> concernScores = new HashMap<>();
+        concernScores.put("Acne", 0);
+        concernScores.put("Aging", 0);
+        concernScores.put("Dullness", 0);
+        concernScores.put("Pores", 0);
+        concernScores.put("DarkSpots", 0);
 
         List<QuizAnswer> selectedAnswers = quizAnswerRepository.findAllById(request.getAnswerIds());
 
         for (QuizAnswer ans : selectedAnswers) {
-            // Lưu lịch sử
             UserQuizResult result = UserQuizResult.builder()
                     .user(user)
                     .question(ans.getQuestion())
@@ -78,27 +87,40 @@ public class SkinQuizService {
                     .build();
             userQuizResultRepository.save(result);
 
-            // Cộng điểm
             String tag = ans.getScoreTag();
-            if (tag != null && scoreMap.containsKey(tag)) {
-                scoreMap.put(tag, scoreMap.get(tag) + 1);
+            if (tag != null) {
+                if (skinTypeScores.containsKey(tag)) {
+                    skinTypeScores.put(tag, skinTypeScores.get(tag) + 1);
+                } else if (sensitivityScores.containsKey(tag)) {
+                    sensitivityScores.put(tag, sensitivityScores.get(tag) + 1);
+                } else if (concernScores.containsKey(tag)) {
+                    concernScores.put(tag, concernScores.get(tag) + 1);
+                }
             }
         }
 
-        // D. Xác định Skin Type
-        // Fix lỗi nếu scoreMap rỗng hoặc bằng nhau (mặc định Normal)
+        // Xác định Skin Type (Lấy thằng cao điểm nhất)
         String finalSkinType = "Normal";
         if (!selectedAnswers.isEmpty()) {
-            finalSkinType = Collections.max(scoreMap.entrySet(), Map.Entry.comparingByValue()).getKey();
+            finalSkinType = Collections.max(skinTypeScores.entrySet(), Map.Entry.comparingByValue()).getKey();
         }
 
-        // E. Lưu Profile
+        // Xác định Sensitivity
+        String finalSensitivity = sensitivityScores.get("High") > sensitivityScores.get("Low") ? "High" : "Low";
+
+        // Xác định Concern chính (Lấy thằng cao nhất, nếu 0 hết thì "None")
+        String finalConcern = "None";
+        Map.Entry<String, Integer> maxConcern = Collections.max(concernScores.entrySet(), Map.Entry.comparingByValue());
+        if (maxConcern.getValue() > 0) {
+            finalConcern = maxConcern.getKey();
+        }
+
         SkinProfile profile = skinProfileRepository.findByUserId(user.getId())
                 .orElse(SkinProfile.builder().user(user).build());
 
         profile.setSkinType(finalSkinType);
-        profile.setSensitivity("Low");
-        profile.setConcern("None");
+        profile.setSensitivity(finalSensitivity);
+        profile.setConcern(finalConcern);
         
         skinProfileRepository.save(profile);
 

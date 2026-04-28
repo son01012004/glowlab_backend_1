@@ -24,14 +24,17 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @Query("""
         SELECT p 
         FROM Product p 
+        LEFT JOIN p.category c
         WHERE (CAST(:keyword AS String) IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', CAST(:keyword AS String), '%')))
-        AND (CAST(:brand AS String) IS NULL OR p.brand = :brand)
-        AND (CAST(:skinType AS String) IS NULL OR p.skinType = :skinType)
+        AND (CAST(:brand AS String) IS NULL OR LOWER(p.brand) = LOWER(CAST(:brand AS String)))
+        AND (CAST(:skinType AS String) IS NULL OR LOWER(p.skinType) = LOWER(CAST(:skinType AS String)))
+        AND (CAST(:category AS String) IS NULL OR LOWER(c.name) = LOWER(CAST(:category AS String)))
     """)
     Page<Product> searchProducts(
             @Param("keyword") String keyword,
             @Param("brand") String brand,
             @Param("skinType") String skinType,
+            @Param("category") String category,
             Pageable pageable
     );
 }

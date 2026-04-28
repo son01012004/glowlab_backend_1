@@ -21,11 +21,10 @@ public class ProductController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String brand,
             @RequestParam(required = false) String skinType,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "12") int size
+            @RequestParam(required = false) String category,
+            Pageable pageable
     ) {
-        Pageable pageable = PageRequest.of(page, size);
-        return ResponseEntity.ok(productService.searchProducts(keyword, brand, skinType, pageable));
+        return ResponseEntity.ok(productService.searchProducts(keyword, brand, skinType, category, pageable));
     }
 
     @GetMapping("/{id}")
